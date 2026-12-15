@@ -51,7 +51,7 @@ namespace WinSnow
         readonly ContextMenuStrip menu;
         readonly Dictionary<Mode, ToolStripMenuItem> modeItems = new Dictionary<Mode, ToolStripMenuItem>();
         ToolStripMenuItem accum, autoPlow, sweep, frost, balls, santa, newYearTree, hideFs, autostart, fps30, fps60;
-        readonly ToolStripMenuItem snowSpeed;
+        readonly ToolStripMenuItem snowSpeed, snowAmount;
         readonly Icon icon;
         readonly System.Windows.Forms.Timer updateTimer;
         readonly ToolStripMenuItem automaticUpdates, checkUpdates;
@@ -77,19 +77,10 @@ namespace WinSnow
             AddMode(Mode.Fireflies, "Светлячки");
             AddMode(Mode.Starfall, "Звездопад");
             AddMode(Mode.Off, "Выключить");
-            snowSpeed = new ToolStripMenuItem();
-            for (int speed = Settings.MinSnowSpeed; speed <= Settings.MaxSnowSpeed; speed += Settings.SnowSpeedStep)
-            {
-                var choice = new ToolStripMenuItem(speed + "%") { Tag = speed };
-                choice.Click += (sender, e) =>
-                {
-                    Settings.SnowSpeed = (int)choice.Tag;
-                    Settings.Save();
-                    Refresh();
-                };
-                snowSpeed.DropDownItems.Add(choice);
-            }
+            snowSpeed = SnowPercentMenu(value => Settings.SnowSpeed = value);
+            snowAmount = SnowPercentMenu(value => Settings.SnowAmount = value);
             menu.Items.Add(snowSpeed);
+            menu.Items.Add(snowAmount);
             menu.Items.Add(new ToolStripSeparator());
 
             menu.Items.Add(new ToolStripMenuItem("Отправить снегоуборщик", Glyph(8), (s, e) => Settings.PlowRequested = true));
@@ -153,6 +144,30 @@ namespace WinSnow
                 ni.ShowBalloonTip(5000, "WinSnow запущен ❄",
                     "Левый клик по значку — вкл/выкл, правый — меню. Зажми ЛКМ на сугробе, чтобы слепить снежок; перетащи его на другой сверху — получится снеговик.", ToolTipIcon.None);
             }
+        }
+
+        ToolStripMenuItem SnowPercentMenu(Action<int> set)
+        {
+            var item = new ToolStripMenuItem();
+            for (int value = Settings.MinSnowPercent; value <= Settings.MaxSnowPercent; value += Settings.SnowPercentStep)
+            {
+                var choice = new ToolStripMenuItem(value + "%") { Tag = value };
+                choice.Click += (sender, e) =>
+                {
+                    set((int)choice.Tag);
+                    Settings.Save();
+                    Refresh();
+                };
+                item.DropDownItems.Add(choice);
+            }
+            return item;
+        }
+
+        static void RefreshSnowPercent(ToolStripMenuItem item, string label, int value)
+        {
+            item.Text = label + " — " + value + "%";
+            foreach (ToolStripMenuItem choice in item.DropDownItems)
+                choice.Checked = (int)choice.Tag == value;
         }
 
         void CheckUpdates(bool interactive)
@@ -242,9 +257,8 @@ namespace WinSnow
             foreach (var kv in modeItems) kv.Value.Checked = kv.Key == Settings.Mode;
             foreach (var it in new[] { accum, autoPlow, sweep, frost, balls, santa, newYearTree, hideFs })
                 it.Checked = ((Func<bool>)it.Tag)();
-            snowSpeed.Text = "Скорость снега — " + Settings.SnowSpeed + "%";
-            foreach (ToolStripMenuItem choice in snowSpeed.DropDownItems)
-                choice.Checked = (int)choice.Tag == Settings.SnowSpeed;
+            RefreshSnowPercent(snowSpeed, "Скорость снега", Settings.SnowSpeed);
+            RefreshSnowPercent(snowAmount, "Количество снега", Settings.SnowAmount);
             fps30.Checked = Settings.Fps < 50;
             fps60.Checked = Settings.Fps >= 50;
             autostart.Checked = Settings.Autostart;

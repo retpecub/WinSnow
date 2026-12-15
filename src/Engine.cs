@@ -600,7 +600,7 @@ namespace WinSnow
                 case Mode.HeavySnow:
                     {
                         bool heavy = mode == Mode.HeavySnow;
-                        float target = (heavy ? 560 : 240) * area;
+                        float target = (heavy ? 560 : 240) * area * (Settings.SnowAmount / 100f);
                         if (m.Count[(int)K.Snow] > target * 1.2f) break;
                         float rate = target * (heavy ? 90 : 62) * S / H * (Settings.SnowSpeed / 100f);
                         m.SpawnAcc += rate * dt;

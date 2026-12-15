@@ -19,8 +19,9 @@ namespace WinSnow
         public static volatile bool CursorSweep = true;
         public static volatile bool IdleFrost = true;
         public static volatile bool AutoUpdate = true;
-        public const int MinSnowSpeed = 10, MaxSnowSpeed = 200, SnowSpeedStep = 10;
+        public const int MinSnowPercent = 10, MaxSnowPercent = 200, SnowPercentStep = 10;
         public static volatile int SnowSpeed = 100;
+        public static volatile int SnowAmount = 100;
         public static volatile int Fps = 60;
         public static volatile bool Snowballs = true;
         public static volatile bool Santa = true;
@@ -50,7 +51,8 @@ namespace WinSnow
                     CursorSweep = Get(k, "CursorSweep", 1) != 0;
                     IdleFrost = Get(k, "IdleFrost", 1) != 0;
                     AutoUpdate = Get(k, "AutoUpdate", 1) != 0;
-                    SnowSpeed = NormalizeSnowSpeed(Get(k, "SnowSpeed", 100));
+                    SnowSpeed = NormalizeSnowPercent(Get(k, "SnowSpeed", 100));
+                    SnowAmount = NormalizeSnowPercent(Get(k, "SnowAmount", 100));
                     Fps = Get(k, "Fps", 60) >= 50 ? 60 : 30;
                     FirstRunDone = Get(k, "FirstRunDone", 0) != 0;
                     Snowballs = Get(k, "Snowballs", 1) != 0;
@@ -78,6 +80,7 @@ namespace WinSnow
                     k.SetValue("IdleFrost", IdleFrost ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("AutoUpdate", AutoUpdate ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("SnowSpeed", SnowSpeed, RegistryValueKind.DWord);
+                    k.SetValue("SnowAmount", SnowAmount, RegistryValueKind.DWord);
                     k.SetValue("Fps", Fps, RegistryValueKind.DWord);
                     k.SetValue("FirstRunDone", FirstRunDone ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("Snowballs", Snowballs ? 1 : 0, RegistryValueKind.DWord);
@@ -88,10 +91,10 @@ namespace WinSnow
             catch { }
         }
 
-        static int NormalizeSnowSpeed(int speed)
+        static int NormalizeSnowPercent(int value)
         {
-            speed = Math.Max(MinSnowSpeed, Math.Min(MaxSnowSpeed, speed));
-            return (speed + SnowSpeedStep / 2) / SnowSpeedStep * SnowSpeedStep;
+            value = Math.Max(MinSnowPercent, Math.Min(MaxSnowPercent, value));
+            return (value + SnowPercentStep / 2) / SnowPercentStep * SnowPercentStep;
         }
 
         static int Get(RegistryKey k, string name, int def)
