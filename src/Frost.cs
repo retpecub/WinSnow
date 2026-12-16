@@ -8,23 +8,40 @@ namespace WinSnow
 {
     partial class Engine
     {
-        const double FrostDelay = 60, FrostSpreadTime = 60;
         const int FrostSteps = 300, FrontSoftness = 28;
+        readonly MediaPlayback frostMedia = new MediaPlayback();
         float frostAmount, frostOpacity;
-        bool frostTracking;
-        double lastFrostMotion;
-        N.POINT frostCursor;
+        bool frostTracking, frostFullscreen;
+        double lastFrostActivity;
+        uint frostLastInput;
 
         void UpdateFrost(double now, float dt)
         {
-            N.POINT point;
-            if (N.GetCursorPos(out point)) TrackFrost(now, dt, point);
-        }
-
-        void TrackFrost(double now, float dt, N.POINT point)
-        {
+            uint input;
+            bool inputAvailable = GetFrostInput(out input);
             var mode = Settings.Mode;
             bool enabled = Settings.IdleFrost && (mode == Mode.Snow || mode == Mode.HeavySnow);
+            TrackFrost(now, dt, enabled, input, !inputAvailable || (enabled && (frostMedia.IsPlaying(now) || frostFullscreen)));
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct LastInputInfo
+        {
+            public uint Size, Tick;
+        }
+
+        [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LastInputInfo info);
+
+        static bool GetFrostInput(out uint tick)
+        {
+            var info = new LastInputInfo { Size = 8 };
+            bool available = GetLastInputInfo(ref info);
+            tick = info.Tick;
+            return available;
+        }
+
+        void TrackFrost(double now, float dt, bool enabled, uint input, bool busy)
+        {
             if (!enabled)
             {
                 frostTracking = false;
@@ -32,11 +49,12 @@ namespace WinSnow
                 return;
             }
 
-            if (!frostTracking || point.X != frostCursor.X || point.Y != frostCursor.Y)
-                lastFrostMotion = now;
+            if (!frostTracking || input != frostLastInput || busy)
+                lastFrostActivity = now;
             frostTracking = true;
-            frostCursor = point;
-            float target = (float)Math.Min(1, Math.Max(0, (now - lastFrostMotion - FrostDelay) / FrostSpreadTime));
+            frostLastInput = input;
+            float target = (float)Math.Min(1, Math.Max(0,
+                (now - lastFrostActivity - Settings.FrostDelaySeconds) / Settings.FrostSpreadSeconds));
             if (target > 0)
             {
                 frostAmount = target;

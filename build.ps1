@@ -12,5 +12,7 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 
 $sources = (Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.cs' -File).FullName
 $icon = Join-Path $PSScriptRoot 'WinSnow.ico'
-& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll "/win32icon:$icon" "/out:$OutputPath" $sources
+$metadata = Join-Path $env:windir 'System32\WinMetadata'
+$runtime = Join-Path (Split-Path $compiler) 'System.Runtime.dll'
+& $compiler /nologo /target:winexe /platform:anycpu /optimize+ /r:System.Drawing.dll /r:System.Windows.Forms.dll "/r:$runtime" "/r:$metadata\Windows.Media.winmd" "/r:$metadata\Windows.Foundation.winmd" "/win32icon:$icon" "/out:$OutputPath" $sources
 if ($LASTEXITCODE -ne 0) { throw "WinSnow build failed (exit code $LASTEXITCODE)." }

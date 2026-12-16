@@ -476,7 +476,8 @@ namespace WinSnow
         void DetectFullscreen()
         {
             foreach (var m in mons) m.Fullscreen = false;
-            if (!Settings.HideFullscreen) return;
+            frostFullscreen = false;
+            if (!Settings.HideFullscreen && !Settings.IdleFrost) return;
             IntPtr fg = N.GetForegroundWindow();
             if (fg == IntPtr.Zero) return;
             uint pid;
@@ -489,7 +490,11 @@ namespace WinSnow
             N.RECT rc;
             if (N.DwmGetWindowAttribute(fg, 9, out rc, 16) != 0 && !N.GetWindowRect(fg, out rc)) return;
             foreach (var m in mons)
-                if (rc.L <= m.B.Left && rc.T <= m.B.Top && rc.R >= m.B.Right && rc.B >= m.B.Bottom) m.Fullscreen = true;
+                if (rc.L <= m.B.Left && rc.T <= m.B.Top && rc.R >= m.B.Right && rc.B >= m.B.Bottom)
+                {
+                    frostFullscreen = true;
+                    m.Fullscreen = Settings.HideFullscreen;
+                }
         }
 
         bool Occluded(Pile p, float x, float y)

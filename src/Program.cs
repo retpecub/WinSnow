@@ -52,6 +52,7 @@ namespace WinSnow
         readonly Dictionary<Mode, ToolStripMenuItem> modeItems = new Dictionary<Mode, ToolStripMenuItem>();
         ToolStripMenuItem accum, autoPlow, sweep, frost, balls, santa, newYearTree, hideFs, autostart, fps30, fps60;
         readonly ToolStripMenuItem snowSpeed, snowAmount;
+        readonly ToolStripMenuItem frostDelay, frostSpread;
         readonly Icon icon;
         readonly System.Windows.Forms.Timer updateTimer;
         readonly ToolStripMenuItem automaticUpdates, checkUpdates;
@@ -93,7 +94,13 @@ namespace WinSnow
             accum = Toggle(opts, "Снег копится на окнах и панели задач", () => Settings.Accumulate, v => Settings.Accumulate = v);
             autoPlow = Toggle(opts, "Снегоуборщик приезжает сам", () => Settings.AutoPlow, v => Settings.AutoPlow = v);
             sweep = Toggle(opts, "Сметать снег курсором", () => Settings.CursorSweep, v => Settings.CursorSweep = v);
-            frost = Toggle(opts, "Замерзание экрана после минуты без движения мыши", () => Settings.IdleFrost, v => Settings.IdleFrost = v);
+            var frostMenu = new ToolStripMenuItem("Замерзание экрана");
+            frost = Toggle(frostMenu, "Включено", () => Settings.IdleFrost, v => Settings.IdleFrost = v);
+            frostDelay = FrostTimeMenu(value => Settings.FrostDelaySeconds = value);
+            frostSpread = FrostTimeMenu(value => Settings.FrostSpreadSeconds = value);
+            frostMenu.DropDownItems.Add(frostDelay);
+            frostMenu.DropDownItems.Add(frostSpread);
+            opts.DropDownItems.Add(frostMenu);
             balls = Toggle(opts, "Лепить снежки (зажать ЛКМ на сугробе)", () => Settings.Snowballs, v => Settings.Snowballs = v);
             santa = Toggle(opts, "Санта иногда пролетает", () => Settings.Santa, v => Settings.Santa = v);
             newYearTree = Toggle(opts, "Ёлка с отсчётом до Нового года", () => Settings.NewYearTree, v => Settings.NewYearTree = v);
@@ -168,6 +175,35 @@ namespace WinSnow
             item.Text = label + " — " + value + "%";
             foreach (ToolStripMenuItem choice in item.DropDownItems)
                 choice.Checked = (int)choice.Tag == value;
+        }
+
+        ToolStripMenuItem FrostTimeMenu(Action<int> set)
+        {
+            var item = new ToolStripMenuItem();
+            foreach (int seconds in Settings.FrostTimes)
+            {
+                var choice = new ToolStripMenuItem(FrostTimeText(seconds)) { Tag = seconds };
+                choice.Click += (sender, e) =>
+                {
+                    set((int)choice.Tag);
+                    Settings.Save();
+                    Refresh();
+                };
+                item.DropDownItems.Add(choice);
+            }
+            return item;
+        }
+
+        static string FrostTimeText(int seconds)
+        {
+            return seconds < 60 ? seconds + " сек" : (seconds / 60) + " мин";
+        }
+
+        static void RefreshFrostTime(ToolStripMenuItem item, string label, int seconds)
+        {
+            item.Text = label + " — " + FrostTimeText(seconds);
+            foreach (ToolStripMenuItem choice in item.DropDownItems)
+                choice.Checked = (int)choice.Tag == seconds;
         }
 
         void CheckUpdates(bool interactive)
@@ -259,6 +295,8 @@ namespace WinSnow
                 it.Checked = ((Func<bool>)it.Tag)();
             RefreshSnowPercent(snowSpeed, "Скорость снега", Settings.SnowSpeed);
             RefreshSnowPercent(snowAmount, "Количество снега", Settings.SnowAmount);
+            RefreshFrostTime(frostDelay, "Начать после простоя", Settings.FrostDelaySeconds);
+            RefreshFrostTime(frostSpread, "Время до полного замерзания", Settings.FrostSpreadSeconds);
             fps30.Checked = Settings.Fps < 50;
             fps60.Checked = Settings.Fps >= 50;
             autostart.Checked = Settings.Autostart;

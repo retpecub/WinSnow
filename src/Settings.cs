@@ -18,6 +18,8 @@ namespace WinSnow
         public static volatile bool HideFullscreen = true;
         public static volatile bool CursorSweep = true;
         public static volatile bool IdleFrost = true;
+        public static readonly int[] FrostTimes = { 30, 60, 120, 180, 300, 600 };
+        public static volatile int FrostDelaySeconds = 60, FrostSpreadSeconds = 60;
         public static volatile bool AutoUpdate = true;
         public const int MinSnowPercent = 10, MaxSnowPercent = 200, SnowPercentStep = 10;
         public static volatile int SnowSpeed = 100;
@@ -50,6 +52,8 @@ namespace WinSnow
                     HideFullscreen = Get(k, "HideFullscreen", 1) != 0;
                     CursorSweep = Get(k, "CursorSweep", 1) != 0;
                     IdleFrost = Get(k, "IdleFrost", 1) != 0;
+                    FrostDelaySeconds = NormalizeFrostTime(Get(k, "FrostDelaySeconds", 60));
+                    FrostSpreadSeconds = NormalizeFrostTime(Get(k, "FrostSpreadSeconds", 60));
                     AutoUpdate = Get(k, "AutoUpdate", 1) != 0;
                     SnowSpeed = NormalizeSnowPercent(Get(k, "SnowSpeed", 100));
                     SnowAmount = NormalizeSnowPercent(Get(k, "SnowAmount", 100));
@@ -78,6 +82,8 @@ namespace WinSnow
                     k.SetValue("HideFullscreen", HideFullscreen ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("CursorSweep", CursorSweep ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("IdleFrost", IdleFrost ? 1 : 0, RegistryValueKind.DWord);
+                    k.SetValue("FrostDelaySeconds", FrostDelaySeconds, RegistryValueKind.DWord);
+                    k.SetValue("FrostSpreadSeconds", FrostSpreadSeconds, RegistryValueKind.DWord);
                     k.SetValue("AutoUpdate", AutoUpdate ? 1 : 0, RegistryValueKind.DWord);
                     k.SetValue("SnowSpeed", SnowSpeed, RegistryValueKind.DWord);
                     k.SetValue("SnowAmount", SnowAmount, RegistryValueKind.DWord);
@@ -89,6 +95,11 @@ namespace WinSnow
                 }
             }
             catch { }
+        }
+
+        static int NormalizeFrostTime(int value)
+        {
+            return Array.IndexOf(FrostTimes, value) >= 0 ? value : 60;
         }
 
         static int NormalizeSnowPercent(int value)
