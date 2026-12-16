@@ -51,7 +51,20 @@ namespace WinSnow
                     bottom = Math.Min(bottom, pile.R.Top);
             int x = Math.Max(0, right - m.B.Left - newYearCard.Width - (int)(18 * S));
             int y = Math.Max(0, bottom - m.B.Top - newYearCard.Height - (int)(20 * S));
-            g.DrawImageUnscaled(newYearCard, x, y);
+            var cardBounds = new RectangleF(m.B.Left + x, m.B.Top + y, newYearCard.Width, newYearCard.Height);
+            var state = g.Save();
+            try
+            {
+                foreach (var window in occ)
+                {
+                    if (!window.IntersectsWith(cardBounds)) continue;
+                    if (window.Contains(cardBounds)) return;
+                    g.ExcludeClip(new Rectangle((int)window.X - m.B.Left, (int)window.Y - m.B.Top,
+                        (int)window.Width, (int)window.Height));
+                }
+                g.DrawImageUnscaled(newYearCard, x, y);
+            }
+            finally { g.Restore(state); }
         }
 
         static void DrawNewYearCard(Bitmap bitmap, float scale, string countdown, long second)
